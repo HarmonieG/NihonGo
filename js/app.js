@@ -3,6 +3,19 @@ import { KANA, UNITS, RESOURCES } from './data/kana.js';
 import { COURSE, LESSONS, lessonById, buildLesson, buildReview, wordByKana, romaji, WORDS } from './course.js';
 import { createTracer } from './trace.js';
 import { speak, sfx, hasVoice } from './audio.js';
+import { mountNeko, stageOf, nextStage, petName, drawNeko } from './neko.js';
+
+// ── Thèmes ──
+export const THEMES = { papier: 'Papier', gameboy: 'Game Boy', flipper: 'Flipper' };
+function applyTheme() {
+  const t = S.get().settings.theme || 'papier';
+  document.documentElement.dataset.theme = t;
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
+}
+applyTheme();
+let pet = null;
+const killPet = () => { pet?.stop(); pet = null; };
 
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -16,7 +29,7 @@ function mnemoHtml(k, full = true) {
   if (full && info.alt) h += `<div class="mnemo alt">🔁 <b>Autre idée :</b> ${esc(info.alt)}</div>`;
   return h;
 }
-const killTracer = () => { tracer?.destroy(); tracer = null; };
+const killTracer = () => { tracer?.destroy(); tracer = null; killPet(); };
 
 // ── Progression ──
 const lessonUnlocked = id => { const i = LESSONS.findIndex(l => l.id === id); return i === 0 || S.isDone(LESSONS[i - 1].id); };
@@ -48,6 +61,13 @@ function renderHome() {
   killTracer();
   const due = S.dueItems().length, cur = currentLesson();
   let html = topBar() + '<main class="home">';
+  const li = S.levelInfo(), stg = stageOf(li.lvl), nx = nextStage(li.lvl);
+  html += `<section class="pet-card"><div class="pet-host"></div><div class="pet-info">
+    <div class="pet-name"><b>${esc(petName())}</b> <small>${stg.name} · Nv ${li.lvl}</small></div>
+    <div class="bubble" id="bubble"></div>
+    <div class="bar xp"><i style="width:${li.pct * 100}%"></i></div>
+    <small class="muted">${S.get().xp - li.from}/${li.to - li.from} XP${nx ? ` · évolue au Nv ${nx.min}` : ''}</small>
+  </div></section>`;
   if (due) html += `<button class="review-card" id="review"><span class="big">🔁</span><span><b>Révisions</b><br>${due} élément${due > 1 ? 's' : ''} à revoir</span><span class="go">›</span></button>`;
   for (const u of COURSE) {
     const doneCount = u.lessons.filter(l => S.isDone(l.id)).length;
@@ -68,6 +88,8 @@ function renderHome() {
   if (!cur) html += '<p class="center muted">🎉 Tu as terminé tout le parcours hiragana ! Continue les révisions pour tout garder en tête.</p>';
   html += '</main>' + tabBar('');
   $app.innerHTML = html;
+  pet = mountNeko($app.querySelector('.pet-host'), { onPet: () => { document.getElementById('bubble').textContent = pick(['にゃ〜！', 'Ronron…', 'Encore ! にゃ！', 'すき！ (j\'aime !)']); } });
+  document.getElementById('bubble').textContent = pet.mood.text;
   $app.querySelectorAll('.node:not(.locked)').forEach(b => b.onclick = () => startLesson(lessonById[b.dataset.l]));
   document.getElementById('review')?.addEventListener('click', startReview);
   const c = $app.querySelector('.node.current');
@@ -158,6 +180,9 @@ function renderProfile() {
       <div><b>${learnedWords()}</b><small>Mots vus</small></div>
     </div>
     <p class="muted center">${done}/${LESSONS.length} leçons terminées · ${li.to - s.xp} XP avant le niveau ${li.lvl + 1}</p>
+    <h3>Apparence</h3>
+    <div class="themes">${Object.entries(THEMES).map(([k, n]) => `<button class="theme-btn ${(s.settings.theme || 'papier') === k ? 'on' : ''}" data-t="${k}"><span class="sw sw-${k}"><i></i><i></i><i></i><i></i></span>${n}</button>`).join('')}</div>
+    <label class="set">Nom du chat <input type="text" id="petname" maxlength="16" value="${esc(petName())}"></label>
     <h3>Réglages</h3>
     <label class="set">Objectif quotidien
       <select id="goal">${[10, 20, 30, 50, 80].map(g => `<option ${g === s.goal ? 'selected' : ''} value="${g}">${g} XP</option>`).join('')}</select></label>
@@ -171,6 +196,8 @@ function renderProfile() {
     <p class="muted small center credits">Tracés : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0) · Mnémos « autre idée » : <a href="https://fr.wikibooks.org/wiki/Japonais/Hiragana/Le%C3%A7on_1" target="_blank" rel="noopener">Wikibooks</a> (CC BY-SA) · <a href="https://github.com/HarmonieG/NihonGo" target="_blank" rel="noopener">Code source</a> · Harmonie Games</p>
   </main>` + tabBar('profil');
   const $ = id => document.getElementById(id);
+  $app.querySelectorAll('.theme-btn').forEach(b => b.onclick = () => { s.settings.theme = b.dataset.t; S.save(); applyTheme(); renderProfile(); });
+  $('petname').onchange = e => { s.settings.petName = e.target.value.trim() || 'Mochi'; S.save(); };
   $('goal').onchange = e => { s.goal = +e.target.value; S.save(); renderProfile(); };
   $('sound').onchange = e => { s.settings.sound = e.target.checked; S.save(); };
   $('romaji').onchange = e => { s.settings.romaji = e.target.checked; S.save(); };
@@ -377,11 +404,13 @@ function finish() {
     xp = 10 + (ses.wrong === 0 ? 5 : 0) + (S.isDone(ses.lesson.id) ? 0 : 5);
     S.completeLesson(ses.lesson.id, stars);
   }
+  const stageBefore = stageOf(S.levelInfo().lvl);
   const { levelUp, streakUp } = S.addXp(xp);
+  const stageAfter = stageOf(S.levelInfo().lvl);
   sfx.done();
   const li = S.levelInfo();
   $app.innerHTML = `<div class="finish">
-    <div class="confetti">${'🌸'.repeat(3)}</div>
+    <div class="pet-host big"></div>
     <h1>${ses.review ? 'Révision terminée !' : 'Leçon terminée !'}</h1>
     ${stars ? `<div class="stars big">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>` : ''}
     <div class="stats">
@@ -389,11 +418,12 @@ function finish() {
       <div><b>${Math.round(acc * 100)}%</b><small>Précision</small></div>
       <div><b>🔥 ${S.currentStreak()}</b><small>Série</small></div>
     </div>
-    ${levelUp ? `<div class="banner">🎉 Niveau ${li.lvl} atteint !</div>` : ''}
+    ${stageAfter !== stageBefore ? `<div class="banner">✨ ${esc(petName())} a évolué : ${stageAfter.name} !</div>` : levelUp ? `<div class="banner">🎉 Niveau ${li.lvl} atteint !</div>` : ''}
     ${streakUp && S.currentStreak() > 1 ? `<div class="banner fire">🔥 ${S.currentStreak()} jours d'affilée !</div>` : ''}
     ${S.dailyXp() >= S.get().goal && S.dailyXp() - xp < S.get().goal ? '<div class="banner">🎯 Objectif du jour atteint !</div>' : ''}
     <button class="btn primary" id="go">Continuer</button></div>`;
   ses = null;
+  pet = mountNeko($app.querySelector('.pet-host'), { mood: { key: 'joy', eyes: 'happy', mouth: 'open', cheeks: true, text: '' } });
   document.getElementById('go').onclick = () => { location.hash = '#/'; route(); };
 }
 

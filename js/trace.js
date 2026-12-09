@@ -130,7 +130,7 @@ export function createTracer(host, char, opts = {}) {
     const p = toLocal(e), last = drawing[drawing.length - 1];
     if (dist(p, last) < 0.6) return;
     drawing.push(p);
-    ctx.strokeStyle = '#26364d'; ctx.lineWidth = 5; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#26364d'; ctx.lineWidth = 5; ctx.lineCap = ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
   });
   const end = () => {

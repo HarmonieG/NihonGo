@@ -12,7 +12,7 @@ const defaults = () => ({
   lessons: {},
   srs: {},
   mnemos: {},
-  settings: { sound: true, romaji: true },
+  settings: { sound: true, romaji: true, theme: 'papier', petName: 'Mochi' },
 });
 
 let state = load();
