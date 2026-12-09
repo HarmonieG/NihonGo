@@ -11,7 +11,10 @@ Elle s'installe sur l'écran d'accueil d'un téléphone et fonctionne hors ligne
   Chaque unité propose des leçons *Découvrir*, une leçon *Pratique* et des leçons *Vocabulaire*.
 - **Tracé guidé** : on écrit chaque kana au doigt, trait par trait. L'app vérifie l'ordre, la forme et le sens de chaque trait
   et montre le modèle animé si besoin.
-- **Moyens mnémotechniques** : une image visuelle par hiragana (ex. に = un fil et une aiguille, « needle »).
+- **Moyens mnémotechniques** : une image visuelle par hiragana (ex. に = un fil et une aiguille, « needle »),
+  une « autre idée » adaptée du cours Wikibooks, et la possibilité d'écrire **sa propre image** pour chaque kana
+  (elle s'affiche alors en premier dans les leçons).
+- **Ressources** pour aller plus loin (Wikibooks, Tofugu, Mindomax) dans l'onglet Kana.
 - **≈120 mots de base**, débloqués automatiquement dès que leurs kana sont appris, avec emoji, romaji et prononciation.
 - **Gamification** : XP, niveaux, série de jours 🔥, objectif quotidien, étoiles par leçon.
 - **Révision espacée** (système de Leitner) : les kana et mots ratés reviennent plus souvent.
@@ -60,3 +63,5 @@ Settings › Pages › *Deploy from a branch* › `main` / `(root)`.
 - Code : licence [AGPL-3.0](LICENSE) — Harmonie Games.
 - Tracés des caractères (`js/data/strokes.js`) : [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel,
   licence [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- Mnémos « autre idée » : adaptés du [cours de japonais de Wikibooks](https://fr.wikibooks.org/wiki/Japonais/Hiragana/Le%C3%A7on_1),
+  licence CC BY-SA.

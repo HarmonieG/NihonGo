@@ -1,6 +1,6 @@
 // Service worker : l'app fonctionne hors ligne une fois chargée.
 // Pense à incrémenter VERSION à chaque mise à jour du code.
-const VERSION = 'nihongo-v1';
+const VERSION = 'nihongo-v2';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/app.js', './js/store.js', './js/course.js', './js/trace.js', './js/audio.js',

@@ -1,5 +1,5 @@
 import * as S from './store.js';
-import { KANA, UNITS } from './data/kana.js';
+import { KANA, UNITS, RESOURCES } from './data/kana.js';
 import { COURSE, LESSONS, lessonById, buildLesson, buildReview, wordByKana, romaji, WORDS } from './course.js';
 import { createTracer } from './trace.js';
 import { speak, sfx, hasVoice } from './audio.js';
@@ -7,6 +7,15 @@ import { speak, sfx, hasVoice } from './audio.js';
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let tracer = null;
+
+// Mnémos : l'image perso d'abord, puis la nôtre, puis l'« autre idée » (Wikibooks)
+function mnemoHtml(k, full = true) {
+  const mine = S.myMnemo(k), info = KANA[k];
+  let h = mine ? `<div class="mnemo mine">✏️ <b>Mon image :</b> ${esc(mine)}</div>` : '';
+  if (full || !mine) h += `<div class="mnemo">💡 ${esc(info.m)}</div>`;
+  if (full && info.alt) h += `<div class="mnemo alt">🔁 <b>Autre idée :</b> ${esc(info.alt)}</div>`;
+  return h;
+}
 const killTracer = () => { tracer?.destroy(); tracer = null; };
 
 // ── Progression ──
@@ -73,11 +82,13 @@ function renderKana() {
     html += `<h3>${esc(u.name)}</h3><div class="kgrid">`;
     for (const k of u.kana) {
       const m = S.mastery('k:' + k);
-      html += `<button class="kcell ${m === null ? 'new' : ''}" data-k="${k}" style="--m:${m ?? 0}"><span class="jp">${k}</span><small>${KANA[k].r}</small></button>`;
+      html += `<button class="kcell ${m === null ? 'new' : ''}" data-k="${k}" style="--m:${m ?? 0}"><span class="jp">${k}</span><small>${KANA[k].r}${S.myMnemo(k) ? ' ✏️' : ''}</small></button>`;
     }
     html += '</div>';
   }
-  html += '<p class="muted small">Couleur : plus la case est verte, mieux le kana est maîtrisé.</p></main>' + tabBar('kana');
+  html += '<p class="muted small">Couleur : plus la case est verte, mieux le kana est maîtrisé. ✏️ = tu as ton image à toi.</p>';
+  html += '<h3>Pour aller plus loin</h3><ul class="res">' + RESOURCES.map(r => `<li><a href="${r.url}" target="_blank" rel="noopener">${esc(r.name)}</a><br><small class="muted">${esc(r.note)}</small></li>`).join('') + '</ul>';
+  html += '</main>' + tabBar('kana');
   $app.innerHTML = html;
   $app.querySelectorAll('.kcell').forEach(b => b.onclick = () => openKana(b.dataset.k));
 }
@@ -90,10 +101,14 @@ function openKana(k) {
   sheet.innerHTML = `<div class="sheet">
     <button class="x" aria-label="Fermer">✕</button>
     <div class="kana-head"><span class="jp huge">${k}</span><div><div class="romaji">${info.r}</div><button class="sound">🔊 Écouter</button></div></div>
-    <div class="mnemo">💡 ${esc(info.m)}</div>
+    <div class="mnemos">${mnemoHtml(k)}</div>
     <div class="trace-host"></div>
     <div class="trace-msg muted">Trace le kana au doigt, trait par trait.</div>
     <div class="row"><button class="btn ghost" id="demo">▶︎ Ordre des traits</button><button class="btn ghost" id="again">↺ Recommencer</button></div>
+    <h3>Mon image à moi</h3>
+    <p class="muted small">L'image la plus efficace est souvent celle qu'on invente soi-même. Elle s'affichera en premier dans les leçons.</p>
+    <textarea id="mine" rows="2" maxlength="200" placeholder="Ex. : ça me fait penser à…">${esc(S.myMnemo(k))}</textarea>
+    <div class="row"><button class="btn primary sm" id="saveMine">Enregistrer</button></div>
   </div>`;
   document.body.appendChild(sheet);
   const msg = sheet.querySelector('.trace-msg');
@@ -103,6 +118,11 @@ function openKana(k) {
   sheet.querySelector('.sound').onclick = () => speak(k);
   sheet.querySelector('#demo').onclick = () => tracer.demo();
   sheet.querySelector('#again').onclick = mk;
+  sheet.querySelector('#saveMine').onclick = () => {
+    S.setMnemo(k, sheet.querySelector('#mine').value);
+    sheet.querySelector('.mnemos').innerHTML = mnemoHtml(k);
+    toast(S.myMnemo(k) ? 'Image enregistrée ✓' : 'Image supprimée');
+  };
   const close = () => { killTracer(); sheet.remove(); };
   sheet.querySelector('.x').onclick = close;
   sheet.onclick = e => { if (e.target === sheet) close(); };
@@ -148,7 +168,7 @@ function renderProfile() {
     <p class="muted small">La progression est enregistrée sur cet appareil. Tu peux l'exporter pour la transférer.</p>
     <div class="row"><button class="btn ghost" id="exp">⬇︎ Exporter</button><button class="btn ghost" id="imp">⬆︎ Importer</button><button class="btn danger" id="rst">Réinitialiser</button></div>
     <input type="file" id="file" accept="application/json" hidden>
-    <p class="muted small center credits">Tracés : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0) · <a href="https://github.com/HarmonieG/NihonGo" target="_blank" rel="noopener">Code source</a> · Harmonie Games</p>
+    <p class="muted small center credits">Tracés : <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0) · Mnémos « autre idée » : <a href="https://fr.wikibooks.org/wiki/Japonais/Hiragana/Le%C3%A7on_1" target="_blank" rel="noopener">Wikibooks</a> (CC BY-SA) · <a href="https://github.com/HarmonieG/NihonGo" target="_blank" rel="noopener">Code source</a> · Harmonie Games</p>
   </main>` + tabBar('profil');
   const $ = id => document.getElementById(id);
   $('goal').onchange = e => { s.goal = +e.target.value; S.save(); renderProfile(); };
@@ -220,7 +240,7 @@ function stepIntroKana(e) {
   const k = e.kana, info = KANA[k];
   $app.innerHTML = sessionShell(`<div class="label">✨ Nouveau kana</div>
     <div class="kana-head"><button class="jp huge tap" id="say">${k}</button><div><div class="romaji">${info.r}</div><button class="sound" id="say2">🔊 Écouter</button></div></div>
-    <div class="mnemo">💡 ${esc(info.m)}</div>
+    ${mnemoHtml(k)}
     <div class="trace-host small"></div>
     <div class="center"><button class="btn ghost sm" id="demo">▶︎ Revoir l'ordre des traits</button></div>`,
     '<button class="btn primary" id="go">Je l\'essaie !</button>');
@@ -276,7 +296,7 @@ function stepMcq(e) {
 }
 
 function correctionFor(e) {
-  if (e.kana) return `<span class="jp">${e.kana}</span> se lit <b>${KANA[e.kana].r}</b><div class="mnemo sm">💡 ${esc(KANA[e.kana].m)}</div>`;
+  if (e.kana) return `<span class="jp">${e.kana}</span> se lit <b>${KANA[e.kana].r}</b><div class="sm-mnemo">${mnemoHtml(e.kana, false)}</div>`;
   const v = wordByKana[e.word];
   return `<span class="jp">${v.w}</span> (${romaji(v)}) = <b>${esc(v.fr)}</b> ${v.e}`;
 }

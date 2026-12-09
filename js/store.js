@@ -11,6 +11,7 @@ const defaults = () => ({
   goal: 30,
   lessons: {},
   srs: {},
+  mnemos: {},
   settings: { sound: true, romaji: true },
 });
 
@@ -67,6 +68,14 @@ export function addXp(n) {
   }
   save();
   return { levelUp: levelInfo().lvl > before, streakUp };
+}
+
+// ── Mnémos personnels ──
+export const myMnemo = k => state.mnemos?.[k] || '';
+export function setMnemo(k, text) {
+  state.mnemos = state.mnemos || {};
+  if (text.trim()) state.mnemos[k] = text.trim(); else delete state.mnemos[k];
+  save();
 }
 
 // ── Leçons ──

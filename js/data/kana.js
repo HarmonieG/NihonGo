@@ -60,6 +60,46 @@ export const KANA = {
   'ん': { r: 'n', m: "Un « n » minuscule écrit à la main, un peu penché." },
 };
 
+// Deuxième idée d'image, adaptée du cours de japonais de Wikibooks
+// (https://fr.wikibooks.org/wiki/Japonais/Hiragana — licence CC BY-SA).
+const ALT = {
+  'あ': "Une paire d'abricots accrochés autour de leur tige.",
+  'い': "« Identique » : les deux traits se ressemblent comme deux jumeaux.",
+  'う': "Un « U » (ou un J) penché sur le côté.",
+  'え': "« Exit » : une flèche de sortie dont un bout serait tombé.",
+  'お': "« Oh ! Une vache ! » : les petits traits sont les yeux, la boucle le museau.",
+  'か': "Un karatéka qui donne un coup de genou dans une planche.",
+  'く': "Le bec d'un coucou, vu de profil.",
+  'け': "Un tonneau de saké (sa-KE).",
+  'こ': "Un coquillage entrouvert.",
+  'し': "Une chicane de circuit vue du dessus : « SHI-cane ».",
+  'せ': "« S'étaler » : ton pied (le trait courbé) se prend dans une barrière.",
+  'そ': "Un symbole de solfège (un soupir) : « SO-lfège ».",
+  'た': "Toi (la croix) devant une table ou une étagère à ranger.",
+  'ち': "Un 5 un peu tordu : 5 €, c'est « cheap » (chi). Ou quelqu'un qui éternue : « Atchi ! ».",
+  'つ': "Un « u » tombé sur le côté.",
+  'と': "Les deux cornes d'un taureau (« to-ro »).",
+  'な': "Toi (la croix) qui lances un bout de pain (le petit trait) à un canard.",
+  'に': "Un tronc d'arbre et deux branches, idéales pour y faire un NId.",
+  'ぬ': "Un nœud marin : « noue » (nu).",
+  'ね': "Un NEz vu de profil, avec une large narine.",
+  'の': "Un panneau de sens interdit : « NOn ! ».",
+  'は': "Tu es la barre verticale, devant une tombe, et tu soupires « Haa… ».",
+  'ひ': "La margelle d'un puits, vue de face.",
+  'ふ': "Un point d'interrogation à l'envers : on devient « fou » (fu).",
+  'へ': "On crie « Hé ! » au sommet de la montagne pour entendre l'écho.",
+  'ほ': "« Hot » : il fait chaud, tu regardes le thermomètre à gauche.",
+};
+for (const [k, a] of Object.entries(ALT)) KANA[k].alt = a;
+
+// Pour aller plus loin
+export const RESOURCES = [
+  { name: 'Wikibooks : leçons d\'hiragana (FR)', url: 'https://fr.wikibooks.org/wiki/Japonais/Hiragana/Le%C3%A7on_1', note: 'Tracés et moyens mnémotechniques en français, contenu libre.' },
+  { name: 'Tofugu : Hiragana Mnemonics Chart (EN)', url: 'https://tofugu.com/japanese/hiragana-mnemonics-chart/', note: 'Le tableau d\'images mnémotechniques de référence, à imprimer.' },
+  { name: 'Tofugu : sélection de tableaux (EN)', url: 'https://tofugu.com/japanese/hiragana-chart/', note: 'Plusieurs tableaux, dont ceux de Dr. Moku et de Stouth & Cowan.' },
+  { name: 'Mindomax : les hiragana en bref (FR)', url: 'https://www.mindomax.com/fr/hiragana', note: 'Pourquoi fabriquer ses propres images marche mieux en français.' },
+];
+
 // Kana avec dakuten ゛ (son voisé) et handakuten ゜ (son p)
 const DAKU = {
   'が': ['か', 'ga'], 'ぎ': ['き', 'gi'], 'ぐ': ['く', 'gu'], 'げ': ['け', 'ge'], 'ご': ['こ', 'go'],
